@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Postcard Guessing Game - Vintage Edition</title>
+    <style>
+        /* ==========================================================================
+           GIAO DIỆN VINTAGE POSTCARD (VIỀN SỌC AIR MAIL & NỀN GIẤY Ố VÀNG)
+           ========================================================================== */
+        :root {
+            --correct-color: #2f855a;
+            --wrong-color: #c53030;
+            --text-color: #2d3748;
+            --stripe-size: 20px; 
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: #2c3e50;
+            background-image: radial-gradient(rgba(0,0,0,0.3) 20%, transparent 20%),
+                              radial-gradient(rgba(0,0,0,0.3) 20%, transparent 20%);
+            background-size: 16px 16px;
+            background-position: 0 0, 8px 8px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: var(--text-color);
+            overflow-x: hidden;
+        }
+
+        .game-container {
+            background: #f4ecd8; 
+            border-radius: 4px; 
+            border: 16px solid transparent;
+            border-image: repeating-linear-gradient(-45deg, 
+                #cc1f1f, #cc1f1f 15px, 
+                #fff 15px, #fff 30px, 
+                #1f57cc, #1f57cc 45px, 
+                #fff 45px, #fff 60px
+            ) 16;
+            box-shadow: 5px 15px 35px rgba(0, 0, 0, 0.5);
+            width: 100%;
+            max-width: 750px; 
+            padding: 25px;
+            position: relative;
+            overflow: hidden;
+            background-clip: padding-box;
+        }
+
+        .game-container::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-image: url('https://www.transparenttextures.com/patterns/cardboard-flat.png');
+            opacity: 0.4;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .screen {
+            display: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            position: relative;
+            z-index: 2;
+        }
+
+        .screen.active {
+            display: block;
+            opacity: 1;
+        }
+
+        .audio-toggle {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: #e6daa6;
+            border: 1px solid #b5a46d;
+            font-size: 20px;
+            cursor: pointer;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            z-index: 10;
+        }
+
+        h1 {
+            font-family: 'Georgia', serif;
+            text-align: center;
+            margin-bottom: 15px;
+            color: #5c4a37;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border-bottom: 2px dashed #b5a46d;
+            padding-bottom: 10px;
+        }
+
+        h2, h3 {
+            font-family: 'Georgia', serif;
+            color: #5c4a37;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        p.subtitle {
+            text-align: center;
+            color: #7e6b54;
+            font-style: italic;
+            margin-bottom: 25px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px 20px;
+            margin: 15px 0;
+            background: #fdfbf7;
+            border: 1px solid #b5a46d;
+            border-radius: 4px;
+            font-size: 16px;
+            outline: none;
+            color: #5c4a37;
+        }
+        input[type="text"]:focus { background: #fff; border-color: #8c764d; }
+
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 14px;
+            background: #8c764d;
+            color: #fdfbf7;
+            border: none;
+            border-radius: 4px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.15);
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+        }
+        .btn:hover { background: #73603e; }
+        .btn:active { transform: translateY(1px); }
+
+        .postcard-layout {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 20px;
+            align-items: start;
+        }
+
+        @media (max-width: 650px) {
+            .postcard-layout { grid-template-columns: 1fr; }
+        }
+
+        .postcard-frame {
+            width: 100%;
+            height: 320px;
+            background: #e2e8f0;
+            border-radius: 4px;
+            border: 6px solid #fff;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+        .postcard-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .postcard-right-side {
+            border-left: 1px dashed #b5a46d;
+            padding-left: 20px;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            justify-content: space-between;
+        }
+
+        @media (max-width: 650px) {
+            .postcard-right-side { border-left: none; padding-left: 0; padding-top: 15px; border-top: 1px dashed #b5a46d; }
+        }
+
+        .progress-container { margin-bottom: 15px; }
+        .progress-text { font-size: 13px; font-weight: bold; color: #7e6b54; margin-bottom: 5px; display: block; }
+        .progress-bar-bg { background: #e6daa6; border-radius: 4px; height: 8px; width: 100%; overflow: hidden; }
+        .progress-bar-fill { background: #8c764d; height: 100%; width: 0%; transition: width 0.3s ease; }
+
+        .timer-box { font-size: 18px; font-weight: bold; margin-bottom: 15px; color: #5c4a37; }
+        .timer-urgent { color: var(--wrong-color); animation: pulse 0.5s infinite alternate; }
+
+        .options-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+        
+        .option-btn {
+            background: #fdfbf7;
+            border: 1px solid #cbd5e0;
+            border-bottom: 3px solid #b5a46d;
+            border-radius: 4px;
+            padding: 12px 15px;
+            text-align: left;
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-color);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            transition: all 0.15s ease;
+        }
+        .option-btn:hover:not(:disabled) { background: #fff; border-color: #8c764d; transform: translateY(-1px); }
+        .option-icon { font-size: 18px; margin-right: 10px; }
+
+        .option-btn.correct { background-color: #c6f6d5 !important; border-color: var(--correct-color) !important; color: #22543d; }
+        .option-btn.wrong { background-color: #fed7d7 !important; border-color: var(--wrong-color) !important; color: #742a2a; }
+
+        .leaderboard-table { width: 100%; border-collapse: collapse; margin: 15px 0; background: #fdfbf7; border: 1px solid #b5a46d; }
+        .leaderboard-table th, .leaderboard-table td { padding: 10px; text-align: left; font-size: 14px; border-bottom: 1px solid #e6daa6; }
+        .leaderboard-table th { background: #e6daa6; color: #5c4a37; font-family: 'Georgia', serif; }
+        .leaderboard-table tr.highlight-row { background-color: #f7e6c4 !important; font-weight: bold; }
+
+        .clear-leaderboard { background: none; border: none; color: #9c8a75; cursor: pointer; font-size: 12px; text-decoration: underline; margin-top: 10px; display: block; text-align: center; width: 100%; }
+        
+        @keyframes pulse { 0% { transform: scale(1); } 100% { transform: scale(1.05); } }
+        .shake { animation: shakeAnim 0.3s ease-in-out; }
+        @keyframes shakeAnim { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+        .slide-out { animation: slideOutLeft 0.2s forwards ease-in; }
+        .slide-in { animation: slideInRight 0.2s forwards ease-out; }
+        @keyframes slideOutLeft { 0% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(0.95); } }
+        @keyframes slideInRight { 0% { opacity: 0; transform: scale(0.95); } 100% { opacity: 1; transform: scale(1); } }
+        .score-float { position: absolute; color: var(--correct-color); font-weight: bold; font-size: 32px; pointer-events: none; z-index: 100; animation: floatUpFade 0.8s forwards ease-out; font-family: 'Georgia', serif; }
+        @keyframes floatUpFade { 0% { opacity: 1; transform: translate(-50%, -50%) translateY(0); } 100% { opacity: 0; transform: translate(-50%, -50%) translateY(-50px); } }
+        .confetti-particle { position: absolute; width: 6px; height: 6px; pointer-events: none; z-index: 99; border-radius: 50%; animation: confettiFall 0.6s forwards ease-out; }
+        @keyframes confettiFall { 0% { opacity: 1; transform: translate(0, 0); } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(0.5); } }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <button class="audio-toggle" id="audioToggleBtn" onclick="toggleAudio()">🔊</button>
+
+        <div id="start-screen" class="screen active">
+            <h1>Postcard Guessing Game 🌍</h1>
+            <p class="subtitle">Look at the vintage postcards and guess the correct dynamic landmarks!</p>
+            <div style="max-width: 400px; margin: 0 auto;">
+                <input type="text" id="player-name" placeholder="Enter team or student name..." maxlength="15">
+                <button class="btn" onclick="startGame()">Start Game</button>
+            </div>
+        </div>
+
+        <div id="quiz-screen" class="screen">
+            <div class="postcard-layout">
+                <div class="postcard-frame" id="postcard-container">
+                    <img id="postcard-img" src="" alt="Postcard">
+                </div>
+
+                <div class="postcard-right-side">
+                    <div>
+                        <div class="progress-container">
+                            <span class="progress-text" id="progress-text">Question 1/5</span>
+                            <div class="progress-bar-bg">
+                                <div class="progress-bar-fill" id="progress-bar-fill"></div>
+                            </div>
+                        </div>
+
+                        <div class="timer-box">⏱️ Time Left: <span id="timer-count">15</span>s</div>
+                    </div>
+
+                    <div class="options-grid" id="options-container">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="end-screen" class="screen">
+            <h2>Game Results 🎉</h2>
+            <p style="text-align: center; font-size: 20px; margin-bottom: 20px; color: #5c4a37;">
+                Total Score: <strong id="final-score" style="font-size: 28px;">0</strong> points
+            </p>
+            
+            <h3>🏆 TOP 10 LEADERBOARD</h3>
+            <table class="leaderboard-table">
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Name</th>
+                        <th>Score</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody id="leaderboard-body"></tbody>
+            </table>
+
+            <button class="btn" onclick="restartGame()">Play Again</button>
+            <button class="clear-leaderboard" onclick="clearLeaderboard()">Reset Leaderboard</button>
+        </div>
+    </div>
+
+    <script>
+        // Đã cập nhật link ảnh ổn định mới nhất (sẽ không bị lỗi 404)
+        const originalQuizData = [
+            {
+                image: "https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?w=800&q=80", 
+                options: ["London, UK", "Paris, France", "New York, USA", "Sydney, Australia"],
+                correct: 0
+            },
+            {
+                image: "https://images.unsplash.com/photo-1499856871958-5b9627545d1a?w=800&q=80", 
+                options: ["Berlin, Germany", "Paris, France", "Rome, Italy", "Madrid, Spain"],
+                correct: 1
+            },
+            {
+                image: "https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?w=800&q=80", 
+                options: ["Los Angeles, USA", "Chicago, USA", "New York, USA", "London, UK"],
+                correct: 2
+            },
+            {
+                image: "https://images.unsplash.com/photo-1503899036084-c55cdd92da26?w=800&q=80", 
+                options: ["Beijing, China", "Seoul, Korea", "Bangkok, Thailand", "Tokyo, Japan"],
+                correct: 3
+            },
+            {
+                image: "https://images.unsplash.com/photo-1514890547357-a9ee288728e0?w=800&q=80", 
+                options: ["Venice, Italy", "Amsterdam, Netherlands", "Athens, Greece", "Cairo, Egypt"],
+                correct: 0
+            }
+        ];
+
+        let quizData = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let timer;
+        let timeLeft = 15;
+        let isAudioOn = true;
+        let playerName = "";
+        let currentRecordId = null;
+
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playSound(type) {
+            if (!isAudioOn) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            const now = audioCtx.currentTime;
+
+            if (type === 'correct') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(523.25, now);
+                osc.frequency.exponentialRampToValueAtTime(880, now + 0.15);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                osc.start(now); osc.stop(now + 0.3);
+            } else if (type === 'wrong') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(250, now);
+                osc.frequency.linearRampToValueAtTime(120, now + 0.3);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                osc.start(now); osc.stop(now + 0.3);
+            } else if (type === 'tick') {
+                // Âm thanh tick êm ái hơn để nghe theo từng giây không bị khó chịu
+                osc.type = 'sine'; 
+                osc.frequency.setValueAtTime(600, now);
+                gain.gain.setValueAtTime(0.08, now); 
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
+                osc.start(now); osc.stop(now + 0.05);
+            } else if (type === 'victory') {
+                osc.type = 'sine'; gain.gain.setValueAtTime(0.15, now);
+                osc.frequency.setValueAtTime(523.25, now);
+                osc.frequency.setValueAtTime(659.25, now + 0.1);
+                osc.frequency.setValueAtTime(783.99, now + 0.2);
+                osc.frequency.exponentialRampToValueAtTime(1046.5, now + 0.35);
+                gain.gain.setValueAtTime(0.15, now + 0.2);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+                osc.start(now); osc.stop(now + 0.5);
+            }
+        }
+
+        function toggleAudio() {
+            isAudioOn = !isAudioOn;
+            document.getElementById('audioToggleBtn').innerText = isAudioOn ? '🔊' : '🔇';
+        }
+
+        function switchScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        function startGame() {
+            const inputName = document.getElementById('player-name').value.trim();
+            playerName = inputName ? inputName : "Student";
+            quizData = [...originalQuizData].sort(() => Math.random() - 0.5);
+            currentQuestionIndex = 0;
+            score = 0;
+            currentRecordId = null;
+            switchScreen('quiz-screen');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            clearInterval(timer);
+            const timerBox = document.getElementById('timer-count');
+            timerBox.parentElement.classList.remove('timer-urgent');
+            
+            if (currentQuestionIndex >= quizData.length) {
+                endGame();
+                return;
+            }
+
+            const total = quizData.length;
+            document.getElementById('progress-text').innerText = `Question ${currentQuestionIndex + 1}/${total}`;
+            document.getElementById('progress-bar-fill').style.width = `${((currentQuestionIndex + 1) / total) * 100}%`;
+
+            const currentQuiz = quizData[currentQuestionIndex];
+            const container = document.getElementById('postcard-container');
+            container.classList.remove('slide-out', 'slide-in');
+            void container.offsetWidth; 
+            container.classList.add('slide-in');
+
+            document.getElementById('postcard-img').src = currentQuiz.image;
+            const optionsBox = document.getElementById('options-container');
+            optionsBox.innerHTML = "";
+
+            const labels = ["A", "B", "C", "D"];
+            currentQuiz.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerHTML = `<span class="option-icon">📌</span> <strong>${labels[index]}.</strong> &nbsp;${opt}`;
+                btn.onclick = () => checkAnswer(index, btn);
+                optionsBox.appendChild(btn);
+            });
+
+            timeLeft = 15;
+            timerBox.innerText = timeLeft;
+            
+            // Logic đếm thời gian: Phát âm thanh MỖI giây
+            timer = setInterval(() => {
+                timeLeft--;
+                timerBox.innerText = timeLeft;
+                
+                // Kích hoạt tiếng tick mỗi giây
+                if (timeLeft > 0) {
+                    playSound('tick');
+                }
+
+                if (timeLeft <= 5 && timeLeft > 0) {
+                    timerBox.parentElement.classList.add('timer-urgent');
+                }
+                
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    handleTimeOut();
+                }
+            }, 1000);
+        }
+
+        function handleTimeOut() {
+            playSound('wrong');
+            const correctIndex = quizData[currentQuestionIndex].correct;
+            const buttons = document.querySelectorAll('.option-btn');
+            if(buttons[correctIndex]) buttons[correctIndex].classList.add('correct');
+            disableAllOptions();
+            nextQuestionDelay();
+        }
+
+        function checkAnswer(selectedIndex, clickedBtn) {
+            clearInterval(timer);
+            const currentQuiz = quizData[currentQuestionIndex];
+            const isCorrect = selectedIndex === currentQuiz.correct;
+            disableAllOptions();
+
+            if (isCorrect) {
+                score += 10;
+                clickedBtn.classList.add('correct');
+                playSound('correct');
+                createConfetti(clickedBtn);
+                createFloatingScore();
+            } else {
+                clickedBtn.classList.add('wrong');
+                clickedBtn.classList.add('shake');
+                const correctBtn = document.querySelectorAll('.option-btn')[currentQuiz.correct];
+                if (correctBtn) correctBtn.classList.add('correct');
+                playSound('wrong');
+            }
+            nextQuestionDelay();
+        }
+
+        function disableAllOptions() {
+            document.querySelectorAll('.option-btn').forEach(btn => btn.disabled = true);
+        }
+
+        function nextQuestionDelay() {
+            setTimeout(() => {
+                const container = document.getElementById('postcard-container');
+                container.classList.remove('slide-in');
+                container.classList.add('slide-out');
+                setTimeout(() => {
+                    currentQuestionIndex++;
+                    loadQuestion();
+                }, 200);
+            }, 1500);
+        }
+
+        function createFloatingScore() {
+            const floatText = document.createElement('div');
+            floatText.className = 'score-float';
+            floatText.innerText = '+10';
+            floatText.style.left = '30%';
+            floatText.style.top = '50%';
+            document.querySelector('.game-container').appendChild(floatText);
+            setTimeout(() => floatText.remove(), 800);
+        }
+
+        function createConfetti(targetBtn) {
+            const rect = targetBtn.getBoundingClientRect();
+            const containerRect = document.querySelector('.game-container').getBoundingClientRect();
+            const startX = rect.left + rect.width / 2 - containerRect.left;
+            const startY = rect.top + rect.height / 2 - containerRect.top;
+
+            for (let i = 0; i < 15; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'confetti-particle';
+                const colors = ['#cc1f1f', '#1f57cc', '#8c764d', '#e6daa6'];
+                particle.style.background = colors[Math.floor(Math.random() * colors.length)];
+                particle.style.left = `${startX}px`;
+                particle.style.top = `${startY}px`;
+
+                const angle = Math.random() * Math.PI * 2;
+                const distance = 30 + Math.random() * 50;
+                particle.style.setProperty('--x', `${Math.cos(angle) * distance}px`);
+                particle.style.setProperty('--y', `${Math.sin(angle) * distance}px`);
+
+                document.querySelector('.game-container').appendChild(particle);
+                setTimeout(() => particle.remove(), 600);
+            }
+        }
+
+        function endGame() {
+            clearInterval(timer);
+            switchScreen('end-screen');
+            document.getElementById('final-score').innerText = score;
+            playSound('victory');
+
+            const now = new Date();
+            const dateStr = `${now.getDate()}/${now.getMonth() + 1}`;
+            currentRecordId = Date.now();
+
+            const newRecord = { id: currentRecordId, name: playerName, score: score, date: dateStr };
+            let leaderboard = JSON.parse(localStorage.getItem('postcard_leaderboard_v2')) || [];
+            leaderboard.push(newRecord);
+            leaderboard.sort((a, b) => b.score - a.score || a.id - b.id);
+            leaderboard = leaderboard.slice(0, 10);
+            localStorage.setItem('postcard_leaderboard_v2', JSON.stringify(leaderboard));
+
+            renderLeaderboard(leaderboard);
+        }
+
+        function renderLeaderboard(leaderboard) {
+            const tbody = document.getElementById('leaderboard-body');
+            tbody.innerHTML = "";
+            if (leaderboard.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:#9c8a75;">No records yet!</td></tr>`;
+                return;
+            }
+            leaderboard.forEach((record, index) => {
+                const tr = document.createElement('tr');
+                if (record.id === currentRecordId) tr.className = 'highlight-row';
+                let rankVisual = index + 1;
+                if (index === 0) rankVisual = '🥇';
+                if (index === 1) rankVisual = '🥈';
+                if (index === 2) rankVisual = '🥉';
+
+                tr.innerHTML = `
+                    <td>${rankVisual}</td>
+                    <td>${escapeHTML(record.name)}</td>
+                    <td style="font-weight:bold; color:#8c764d;">${record.score}</td>
+                    <td style="color:#7e6b54; font-size:12px;">${record.date}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function clearLeaderboard() {
+            if (confirm("Are you sure you want to reset the leaderboard?")) {
+                localStorage.removeItem('postcard_leaderboard_v2');
+                renderLeaderboard([]);
+            }
+        }
+
+        function restartGame() {
+            document.getElementById('player-name').value = "";
+            switchScreen('start-screen');
+        }
+
+        function escapeHTML(str) {
+            return str.replace(/[&<>'"]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag));
+        }
+    </script>
+</body>
+</html>
